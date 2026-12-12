@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="GigaCodeAgentSettings">
+    <option name="autoApprovedCommands">
+      <list>
+        <Execute>
+          <option name="pattern" value="timeout /t 10 /nobreak &gt; nul" />
+        </Execute>
+        <Execute>
+          <option name="pattern" value="ping -n 15 127.0.0.1 &gt; nul" />
+        </Execute>
+        <Execute>
+          <option name="pattern" value="ping -n 20 127.0.0.1 &gt; nul" />
+        </Execute>
+      </list>
+    </option>
+    <option name="autoApprovedMcpTools">
+      <list>
+        <Mcp>
+          <option name="server" value="mcp-for-unity-server" />
+          <option name="tool" value="manage_asset" />
+        </Mcp>
+        <Mcp>
+          <option name="server" value="mcp-for-unity-server" />
+          <option name="tool" value="manage_scene" />
+        </Mcp>
+        <Mcp>
+          <option name="server" value="mcp-for-unity-server" />
+          <option name="tool" value="manage_editor" />
+        </Mcp>
+        <Mcp>
+          <option name="server" value="mcp-for-unity-server" />
+          <option name="tool" value="manage_gameobject" />
+        </Mcp>
+        <Mcp>
+          <option name="server" value="mcp-for-unity-server" />
+          <option name="tool" value="refresh_unity" />
+        </Mcp>
+        <Mcp>
+          <option name="server" value="mcp-for-unity-server" />
+          <option name="tool" value="read_console" />
+        </Mcp>
+        <Mcp>
+          <option name="server" value="mcp-for-unity-server" />
+          <option name="tool" value="execute_code" />
+        </Mcp>
+        <Mcp>
+          <option name="server" value="mcp-for-unity-server" />
+          <option name="tool" value="manage_scriptable_object" />
+        </Mcp>
+      </list>
+    </option>
+  </component>
+</project>

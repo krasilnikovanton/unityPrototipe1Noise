@@ -1,0 +1,20 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 74f1be2a180c40e99a69cc25fac166e8, type: 3}
+  m_Name: DefaultNoiseProfile
+  m_EditorClassIdentifier: Assembly-CSharp::NoiseProfile
+  sneakStepRadius: 0
+  walkStepRadius: 2
+  runStepRadius: 6
+  hideEnterRadius: 3
+  hideExitRadius: 3
+  dropItemRadius: 8
