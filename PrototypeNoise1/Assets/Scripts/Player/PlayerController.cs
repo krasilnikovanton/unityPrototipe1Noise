@@ -101,10 +101,12 @@ public class PlayerController : MonoBehaviour
         if (moveDirection.sqrMagnitude < 0.01f) return;
 
         // Движение относительно поворота камеры
-        Vector3 worldMoveDirection = transform.right * moveDirection.x + transform.forward * moveDirection.z;
+        Vector3 forward = transform.forward;
+        Vector3 right = transform.right;
+        Vector3 worldMoveDirection = (forward * moveZ + right * moveX).normalized;
 
         // Применяем движение
-        transform.Translate(worldMoveDirection * speed * Time.deltaTime, Space.World);
+        transform.position += worldMoveDirection * speed * Time.deltaTime;
 
         // Проверка поверхности под ногами
         CheckSurface();
@@ -186,6 +188,11 @@ public class PlayerController : MonoBehaviour
         }
         else
         {
+            // Сброс yaw/pitch при выходе из укрытия
+            _yaw = 0f;
+            _pitch = 0f;
+            transform.rotation = Quaternion.identity;
+            
             Cursor.lockState = CursorLockMode.Locked;
             Cursor.visible = false;
         }

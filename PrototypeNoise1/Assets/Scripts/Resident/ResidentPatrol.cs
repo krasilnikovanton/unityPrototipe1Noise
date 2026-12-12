@@ -52,6 +52,7 @@ public class ResidentPatrol : MonoBehaviour
 
     /// <summary>
     /// Движение к произвольной точке (для Investigate).
+    /// Вызывается каждый кадр!
     /// </summary>
     public void MoveTo(Vector3 target, bool useInvestigateSpeed = false)
     {

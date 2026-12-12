@@ -92,20 +92,47 @@ public class ResidentBrain : MonoBehaviour
 
     private void UpdateInvestigate()
     {
-        _stateTimer += Time.deltaTime;
-
-        // Движение к точке шума
-        if (patrol != null)
+        // Движение к игроку (преследование)
+        if (patrol != null && _player != null)
         {
-            patrol.MoveTo(investigateTarget, true);
+            patrol.MoveTo(_player.position, true);
+            
+            // Лог для отладки
+            float distanceToPlayer = Vector3.Distance(transform.position, _player.position);
+            if (Time.frameCount % 60 == 0) // Лог каждые 60 кадров
+            {
+                Debug.Log($"[ResidentBrain] Investigating... Distance to player: {distanceToPlayer:F1}m");
+            }
         }
 
-        // Проверка: дошли?
-        float distanceToTarget = Vector3.Distance(transform.position, investigateTarget);
-        if (distanceToTarget < 0.5f || _stateTimer > investigateTime)
+        // Проверка: дошли до игрока?
+        if (_player != null)
         {
-            // Переход к поиску
-            searchTarget = investigateTarget;
+            float distanceToPlayer = Vector3.Distance(transform.position, _player.position);
+            
+            // Если игрок спрятался — возвращаемся к патрулю
+            var hideController = _player.GetComponent<HideController>();
+            if (hideController != null && hideController.IsHidden)
+            {
+                Debug.Log("[ResidentBrain] Player is hidden! Returning to patrol.");
+                SwitchTo(State.Patrol);
+                return;
+            }
+
+            // Если коснулись игрока — смерть
+            if (distanceToPlayer < 1f)
+            {
+                Debug.Log("[ResidentBrain] Player caught!");
+                TriggerPlayerDeath();
+                return;
+            }
+        }
+
+        // Если не дошли и прошло много времени — переходим к поиску
+        _stateTimer += Time.deltaTime;
+        if (_stateTimer > investigateTime)
+        {
+            searchTarget = _player != null ? _player.position : transform.position;
             SwitchTo(State.Search);
         }
     }
@@ -146,8 +173,8 @@ public class ResidentBrain : MonoBehaviour
             float distance = Vector3.Distance(transform.position, evt.sourcePosition);
             Debug.Log($"[ResidentBrain] HEARD noise! Distance={distance:F1}m, going to investigate");
             SwitchTo(State.Investigate);
-            investigateTarget = evt.sourcePosition;
             _stateTimer = 0f;
+            // Жилец идёт к игроку, а не к точке шума
         }
         else
         {

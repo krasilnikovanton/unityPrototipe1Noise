@@ -59,10 +59,17 @@ public class HideController : MonoBehaviour
         _currentSpot = null;
 
         // Разблокировка контроллера
-        _playerController?.SetHidden(false);
+        if (_playerController != null)
+        {
+            _playerController.SetHidden(false);
+            Debug.Log("[HideController] PlayerController unlocked");
+        }
 
         // Эффект открывающихся век
-        fadeController?.FadeOut();
+        if (fadeController != null)
+        {
+            fadeController.FadeOut();
+        }
 
         // Шум выхода
         NoiseEmitter.EmitHideExit(transform.position);
