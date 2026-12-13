@@ -657,9 +657,10 @@ GameObject:
   - component: {fileID: 610432106}
   - component: {fileID: 610432105}
   - component: {fileID: 610432104}
+  - component: {fileID: 610432108}
   m_Layer: 0
   m_Name: Floor_Parquet
-  m_TagString: Untagged
+  m_TagString: Floor
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
@@ -757,6 +758,19 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &610432108
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 610432103}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5d51ec9ed81345f596ea774682d57db9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::NoiseSurface
+  surfaceProfile: {fileID: 11400000, guid: 6e5dbb2b8102bf041b303e8bbdecee5a, type: 2}
 --- !u!1 &617417959
 GameObject:
   m_ObjectHideFlags: 0
@@ -917,6 +931,7 @@ GameObject:
   - component: {fileID: 686733822}
   - component: {fileID: 686733821}
   - component: {fileID: 686733820}
+  - component: {fileID: 686733825}
   m_Layer: 0
   m_Name: Player
   m_TagString: Player
@@ -1127,10 +1142,28 @@ MonoBehaviour:
   runSpeed: 5
   sneakSpeed: 1.5
   mouseSensitivity: 2
-  stepLength: 0.7
+  walkStepInterval: 0.55
+  runStepInterval: 0.32
+  crouchStepInterval: 0.9
   surfaceLayer:
     serializedVersion: 2
     m_Bits: 0
+  surfaceRaycastDistance: 1.1
+--- !u!114 &686733825
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 686733815}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5e8759157de34cda8f88ce5a412430f1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FootstepAudio
+  audioSource: {fileID: 0}
+  pitchVariance: 0.1
+  volume: 0.5
 --- !u!1 &708974274
 GameObject:
   m_ObjectHideFlags: 0
@@ -2318,8 +2351,9 @@ GameObject:
   - component: {fileID: 1602346244}
   - component: {fileID: 1602346246}
   - component: {fileID: 1602346249}
-  - component: {fileID: 1602346248}
   - component: {fileID: 1602346250}
+  - component: {fileID: 1602346251}
+  - component: {fileID: 1602346252}
   m_Layer: 0
   m_Name: Resident
   m_TagString: Untagged
@@ -2379,22 +2413,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TriggerDeath
   playerTag: Player
---- !u!114 &1602346248
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1602346243}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 8462f62e3bb14832b7721483e83f3b93, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::NoiseReceiver
-  smallRadius: 2
-  mediumRadius: 4
-  largeRadius: 6
-  wallAttenuation: 0.5
 --- !u!114 &1602346249
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2408,9 +2426,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ResidentBrain
   investigateTime: 3
-  searchTime: 4
-  investigateTarget: {x: 0, y: 0, z: 0}
-  searchTarget: {x: 0, y: 0, z: 0}
+  searchTime: 2
+  lastHeardNoisePosition: {x: 0, y: 0, z: 0}
   patrol: {fileID: 0}
   receiver: {fileID: 0}
 --- !u!114 &1602346250
@@ -2433,6 +2450,37 @@ MonoBehaviour:
   pauseTime: 2
   patrolSpeed: 1.5
   investigateSpeed: 2.5
+--- !u!114 &1602346251
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1602346243}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b7f8dbbdf1364da59b21839e5952a57b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ResidentAudio
+  audioSource: {fileID: 0}
+  footstepClips: []
+  footstepInterval: 0.8
+--- !u!114 &1602346252
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1602346243}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8462f62e3bb14832b7721483e83f3b93, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::NoiseReceiver
+  smallRadius: 2
+  mediumRadius: 4
+  largeRadius: 6
+  wallAttenuation: 0.5
 --- !u!1 &1617666036
 GameObject:
   m_ObjectHideFlags: 0
@@ -2476,9 +2524,10 @@ GameObject:
   - component: {fileID: 1705624662}
   - component: {fileID: 1705624661}
   - component: {fileID: 1705624660}
+  - component: {fileID: 1705624664}
   m_Layer: 0
   m_Name: Floor_Linoleum
-  m_TagString: Untagged
+  m_TagString: Floor
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
@@ -2576,6 +2625,19 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1705624664
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1705624659}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5d51ec9ed81345f596ea774682d57db9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::NoiseSurface
+  surfaceProfile: {fileID: 11400000, guid: 80e2a027e3939274fb58b6e718236a2b, type: 2}
 --- !u!1 &1751379827
 GameObject:
   m_ObjectHideFlags: 0
@@ -2588,9 +2650,10 @@ GameObject:
   - component: {fileID: 1751379830}
   - component: {fileID: 1751379829}
   - component: {fileID: 1751379828}
+  - component: {fileID: 1751379832}
   m_Layer: 0
   m_Name: Floor_Tile
-  m_TagString: Untagged
+  m_TagString: Floor
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
@@ -2688,6 +2751,19 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1751379832
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1751379827}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5d51ec9ed81345f596ea774682d57db9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::NoiseSurface
+  surfaceProfile: {fileID: 11400000, guid: dcfaf8cb9e5d4864e9e06b9d17a779d9, type: 2}
 --- !u!1 &1785770888
 GameObject:
   m_ObjectHideFlags: 0

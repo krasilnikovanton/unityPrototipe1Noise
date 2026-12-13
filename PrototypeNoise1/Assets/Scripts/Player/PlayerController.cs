@@ -22,18 +22,27 @@ public class PlayerController : MonoBehaviour
     [Tooltip("Чувствительность мыши")]
     public float mouseSensitivity = 2f;
 
-    [Header("Step Settings")]
-    [Tooltip("Длина шага для таймера (м)")]
-    public float stepLength = 0.7f;
+    [Header("Step Intervals (seconds)")]
+    [Tooltip("Интервал шага при ходьбе")]
+    public float walkStepInterval = 0.55f;
 
-    [Header("Layers")]
+    [Tooltip("Интервал шага при беге")]
+    public float runStepInterval = 0.32f;
+
+    [Tooltip("Интервал шага при движении красться")]
+    public float crouchStepInterval = 0.9f;
+
+    [Header("Surface Detection")]
     [Tooltip("Layer для определения поверхности под ногами")]
     public LayerMask surfaceLayer = 1 << 3;
+
+    [Tooltip("Расстояние рейкаста для определения поверхности (м)")]
+    public float surfaceRaycastDistance = 1.1f;
 
     // Состояние
     private float _yaw = 0f;
     private float _pitch = 0f;
-    private float _stepDistanceAccumulator = 0f;
+    private float _stepTimer = 0f;
     private bool _isHidden = false;
 
     // Reference на камеру игрока
@@ -91,14 +100,18 @@ public class PlayerController : MonoBehaviour
         bool isSneaking = keyboard.leftCtrlKey.isPressed || keyboard.rightCtrlKey.isPressed;
 
         float speed = GetSpeed(isRunning, isSneaking);
-        float currentStepLength = isSneaking ? stepLength * 0.7f : stepLength;
 
         // Получаем направление движения
         float moveX = keyboard.dKey.isPressed ? 1f : (keyboard.aKey.isPressed ? -1f : 0f);
         float moveZ = keyboard.wKey.isPressed ? 1f : (keyboard.sKey.isPressed ? -1f : 0f);
         Vector3 moveDirection = new Vector3(moveX, 0f, moveZ).normalized;
 
-        if (moveDirection.sqrMagnitude < 0.01f) return;
+        if (moveDirection.sqrMagnitude < 0.01f)
+        {
+            // Нет движения — сбрасываем таймер шагов
+            _stepTimer = 0f;
+            return;
+        }
 
         // Движение относительно поворота камеры
         Vector3 forward = transform.forward;
@@ -108,16 +121,14 @@ public class PlayerController : MonoBehaviour
         // Применяем движение
         transform.position += worldMoveDirection * speed * Time.deltaTime;
 
-        // Проверка поверхности под ногами
-        CheckSurface();
+        // Time-based step timer
+        float stepInterval = isSneaking ? crouchStepInterval : (isRunning ? runStepInterval : walkStepInterval);
+        _stepTimer += Time.deltaTime;
 
-        // Таймер шагов
-        _stepDistanceAccumulator += speed * Time.deltaTime;
-
-        if (_stepDistanceAccumulator >= currentStepLength)
+        if (_stepTimer >= stepInterval)
         {
-            _stepDistanceAccumulator -= currentStepLength;
-            EmitStep(isRunning, isSneaking);
+            _stepTimer = 0f;
+            EmitStep(isRunning, isSneaking, speed);
         }
     }
 
@@ -128,17 +139,21 @@ public class PlayerController : MonoBehaviour
         return walkSpeed;
     }
 
-    private void EmitStep(bool isRunning, bool isSneaking)
+    private void EmitStep(bool isRunning, bool isSneaking, float speed)
     {
-        // Определяем множитель поверхности
-        float surfaceMultiplier = GetSurfaceMultiplier();
+        // M3: Эмитим только при фактическом движении (скорость > порога)
+        if (speed < 0.05f) return;
 
         if (isSneaking)
         {
-            // Красться — радиус 0, не эмитим (или эмитим с радиусом из profile)
-            NoiseEmitter.EmitSneakStep(transform.position);
+            // M3: Красться = 0 на любой поверхности — событие не публикуется
+            return;
         }
-        else if (isRunning)
+
+        // Определяем множитель поверхности
+        float surfaceMultiplier = GetSurfaceMultiplier();
+
+        if (isRunning)
         {
             NoiseEmitter.EmitRunStep(transform.position, surfaceMultiplier);
         }
@@ -153,27 +168,30 @@ public class PlayerController : MonoBehaviour
 
     private void CheckSurface()
     {
-        // Raycast вниз для определения поверхности
-        if (Physics.Raycast(transform.position, Vector3.down, out var hit, 1.1f, surfaceLayer))
-        {
-            // Поверхность определена — в будущем можно использовать hit.collider.sharedMaterial
-            // для выбора SurfaceProfile
-            _currentSurfacePhysicMaterial = hit.collider.sharedMaterial;
-        }
+        // Рейкаст вниз для определения поверхности.
+        // Результаты используются в GetSurfaceMultiplier() — метод оставлен для будущей логики.
     }
 
     /// <summary>
-    /// Получить множитель радиуса шума для текущей поверхности.
-    /// По умолчанию 1f, если материал имеет SurfaceProfile — используем его.
+    /// Рейкаст вниз для определения поверхности.
+    /// Ищет NoiseSurface компонент на объекте под ногами.
+    /// Если не найден — возвращает 1f.
     /// </summary>
     private float GetSurfaceMultiplier()
     {
-        // Простая реализация: по умолчанию 1f
-        // В будущем: raycast вниз → материал → SurfaceProfile → multiplier
+        if (Physics.Raycast(transform.position, Vector3.down, out var hit, surfaceRaycastDistance, surfaceLayer))
+        {
+            // Пробуем NoiseSurface компонент
+            var noiseSurface = hit.collider.GetComponent<NoiseSurface>();
+            if (noiseSurface != null)
+            {
+                return noiseSurface.GetStepMultiplier();
+            }
+        }
+
+        // Дефолт: нет профиля поверхности = без множителя
         return 1f;
     }
-
-    private PhysicsMaterial _currentSurfacePhysicMaterial;
 
     /// <summary>
     /// Вызывается HideController при входе в укрытие.
@@ -188,11 +206,12 @@ public class PlayerController : MonoBehaviour
         }
         else
         {
-            // Сброс yaw/pitch при выходе из укрытия
-            _yaw = 0f;
-            _pitch = 0f;
-            transform.rotation = Quaternion.identity;
-            
+            // Синхронизируем _yaw с реальным поворотом тела после выхода из укрытия.
+            // HideableSpot.Exit() уже установил transform.rotation = exitPoint.rotation,
+            // но _yaw остаётся старым — это ломает управление на втором выходе.
+            _yaw = transform.eulerAngles.y;
+            _pitch = _playerCamera != null ? _playerCamera.transform.localEulerAngles.x : 0f;
+
             Cursor.lockState = CursorLockMode.Locked;
             Cursor.visible = false;
         }

@@ -11,6 +11,7 @@ public class SceneBootstrap : MonoBehaviour
         SetupPlayer();
         SetupResident();
         SetupHideableSpot();
+        SetupFloorSurfaces();
         SetupDebugUI();
         
         Debug.Log("[SceneBootstrap] Scene setup complete!");
@@ -80,6 +81,44 @@ public class SceneBootstrap : MonoBehaviour
         if (exitPoint != null) hideable.exitPoint = exitPoint.transform;
         
         Debug.Log("[SceneBootstrap] HideableSpot setup complete");
+    }
+
+    private void SetupFloorSurfaces()
+    {
+        // Ищем объекты пола по тегу "Floor"
+        var floors = GameObject.FindGameObjectsWithTag("Floor");
+        foreach (var floor in floors)
+        {
+            var noiseSurface = floor.GetComponent<NoiseSurface>();
+            if (noiseSurface == null)
+                noiseSurface = floor.AddComponent<NoiseSurface>();
+
+            // Определяем профиль по имени объекта
+            string floorName = floor.name.ToLower();
+            if (floorName.Contains("linoleum"))
+                noiseSurface.surfaceProfile = LoadSurfaceProfile("Surface_Linoleum");
+            else if (floorName.Contains("parquet"))
+                noiseSurface.surfaceProfile = LoadSurfaceProfile("Surface_Parquet");
+            else if (floorName.Contains("tile"))
+                noiseSurface.surfaceProfile = LoadSurfaceProfile("Surface_Tile");
+        }
+
+        Debug.Log($"[SceneBootstrap] Floor surfaces setup: {floors.Length} floors processed");
+    }
+
+    private SurfaceProfile LoadSurfaceProfile(string name)
+    {
+        // Пробуем Resources
+        var profile = Resources.Load<SurfaceProfile>(name);
+        if (profile != null) return profile;
+
+        // Fallback: editor AssetDatabase
+#if UNITY_EDITOR
+        var path = $"Assets/Scripts/Noise/{name}.asset";
+        return UnityEditor.AssetDatabase.LoadAssetAtPath<SurfaceProfile>(path);
+#endif
+
+        return null;
     }
 
     private void SetupDebugUI()

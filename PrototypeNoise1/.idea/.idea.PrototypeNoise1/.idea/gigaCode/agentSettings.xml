@@ -48,6 +48,10 @@
           <option name="server" value="mcp-for-unity-server" />
           <option name="tool" value="manage_scriptable_object" />
         </Mcp>
+        <Mcp>
+          <option name="server" value="mcp-for-unity-server" />
+          <option name="tool" value="validate_script" />
+        </Mcp>
       </list>
     </option>
   </component>
