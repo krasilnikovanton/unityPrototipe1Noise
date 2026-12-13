@@ -92,11 +92,7 @@ public class DebugOverlay : MonoBehaviour
         {
             if (resident.currentState == ResidentBrain.State.Investigate)
             {
-                residentTargetText.text = $"Target: {resident.investigateTarget.ToString("F1")}";
-            }
-            else if (resident.currentState == ResidentBrain.State.Search)
-            {
-                residentTargetText.text = $"Searching: {resident.searchTarget.ToString("F1")}";
+                residentTargetText.text = $"Target: {resident.lastHeardNoisePosition.ToString("F1")}";
             }
             else
             {

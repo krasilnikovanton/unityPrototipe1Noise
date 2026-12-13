@@ -39,13 +39,6 @@ public class HideController : MonoBehaviour
         // Эффект закрывающихся век
         fadeController?.FadeIn();
 
-        // Уведомляем жильца, что игрок спрятался — он должен вернуться к патрулю
-        var resident = FindObjectOfType<ResidentBrain>();
-        if (resident != null)
-        {
-            resident.PlayerHid();
-        }
-
         // Шум входа эмитится HideableSpot
         Debug.Log($"[HideController] Player entered hide spot. Exit point: {exitPoint?.name ?? "none"}");
     }

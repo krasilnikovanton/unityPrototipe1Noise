@@ -1,8 +1,11 @@
 using UnityEngine;
 
 /// <summary>
-/// FSM жильца: Patrol → Investigate → Search → (касание = смерть).
-/// На этапе 1 зрение минимальное — конус 60°, дистанция 5м — только для честности смерти по касанию.
+/// FSM жильца: Patrol → Investigate.
+/// Жилец реагирует на ПОСЛЕДНЮЮ точку шума, которую он слышит.
+/// Если шум прекращается (игрок уходит из зоны слышимости) — жилец возвращается к патрулю.
+/// Если игрок продолжает шуметь — жилец обновляет цель и преследует новый источник.
+/// Касание игрока = смерть.
 /// </summary>
 public class ResidentBrain : MonoBehaviour
 {
@@ -10,33 +13,26 @@ public class ResidentBrain : MonoBehaviour
     {
         Patrol,
         Investigate,
-        Search,
         Dead
     }
 
     public State currentState { get; private set; }
 
     [Header("Settings")]
-    [Tooltip("Время исследования (сек)")]
-    public float investigateTime = 3f;
-
-    [Tooltip("Время поиска/обыска (сек)")]
-    public float searchTime = 4f;
+    [Tooltip("Время исследования после последнего услышанного шума (сек)")]
+    public float investigateTime = 4f;
 
     [Header("Investigate")]
-    [Tooltip("Позиция, куда жилец идёт на исследование")]
-    public Vector3 investigateTarget;
+    [Tooltip("Позиция последнего услышанного шума")]
+    public Vector3 lastHeardNoisePosition;
 
-    [Header("Search")]
-    [Tooltip("Точка поиска (обыска)")]
-    public Vector3 searchTarget;
-
-    // Reference на другие компоненты
+    // Ссылки на компоненты
     public ResidentPatrol patrol;
     public NoiseReceiver receiver;
 
     private float _stateTimer = 0f;
     private Transform _player;
+    private bool _isInvestigating = false;
 
     private void Awake()
     {
@@ -49,7 +45,7 @@ public class ResidentBrain : MonoBehaviour
         currentState = State.Patrol;
         _player = FindObjectOfType<PlayerController>()?.transform;
 
-        // Подписка на шум
+        // Подписка на события шума
         if (NoiseManager.Instance != null)
         {
             NoiseManager.Instance.OnNoiseEmitted += OnNoiseEvent;
@@ -74,9 +70,6 @@ public class ResidentBrain : MonoBehaviour
             case State.Investigate:
                 UpdateInvestigate();
                 break;
-            case State.Search:
-                UpdateSearch();
-                break;
         }
     }
 
@@ -84,73 +77,60 @@ public class ResidentBrain : MonoBehaviour
 
     private void UpdatePatrol()
     {
-        // Patrol управляет движением через ResidentPatrol
-        // Если жилец на точке патруля — пауза
+        // Patrol управляется через ResidentPatrol (движение по вайпоинтам)
     }
 
     // ==================== INVESTIGATE ====================
 
     private void UpdateInvestigate()
     {
-        // Движение к игроку (преследование)
-        if (patrol != null && _player != null)
+        // Движение к последней услышанной позиции шума
+        if (patrol != null)
         {
-            patrol.MoveTo(_player.position, true);
-            
-            // Лог для отладки
-            float distanceToPlayer = Vector3.Distance(transform.position, _player.position);
-            if (Time.frameCount % 60 == 0) // Лог каждые 60 кадров
-            {
-                Debug.Log($"[ResidentBrain] Investigating... Distance to player: {distanceToPlayer:F1}m");
-            }
+            patrol.MoveTo(lastHeardNoisePosition, true);
         }
 
-        // Проверка: дошли до игрока?
-        if (_player != null)
+        // Проверка: дошли до позиции шума?
+        float distanceToNoise = Vector3.Distance(transform.position, lastHeardNoisePosition);
+        if (distanceToNoise < 1.5f)
         {
-            float distanceToPlayer = Vector3.Distance(transform.position, _player.position);
-            
-            // Если игрок спрятался — возвращаемся к патрулю
-            var hideController = _player.GetComponent<HideController>();
-            if (hideController != null && hideController.IsHidden)
+            // Пришли — запускаем таймер
+            _stateTimer += Time.deltaTime;
+
+            // Проверяем: игрок рядом? (смерть по касанию)
+            if (_player != null)
             {
-                Debug.Log("[ResidentBrain] Player is hidden! Returning to patrol.");
+                float distToPlayer = Vector3.Distance(transform.position, _player.position);
+
+                // Игрок спрятался — возвращаемся к патрулю
+                var hideController = _player.GetComponent<HideController>();
+                if (hideController != null && hideController.IsHidden)
+                {
+                    Debug.Log("[ResidentBrain] Player is hidden! Returning to patrol.");
+                    SwitchTo(State.Patrol);
+                    return;
+                }
+
+                // Касание игрока — смерть
+                if (distToPlayer < 1f)
+                {
+                    Debug.Log("[ResidentBrain] Player caught!");
+                    TriggerPlayerDeath();
+                    return;
+                }
+            }
+
+            // Таймаут: шум больше не слышен — возвращаемся к патрулю
+            if (_stateTimer >= investigateTime)
+            {
+                Debug.Log($"[ResidentBrain] Noise timeout ({investigateTime:F1}s). Returning to patrol.");
                 SwitchTo(State.Patrol);
-                return;
-            }
-
-            // Если коснулись игрока — смерть
-            if (distanceToPlayer < 1f)
-            {
-                Debug.Log("[ResidentBrain] Player caught!");
-                TriggerPlayerDeath();
-                return;
             }
         }
-
-        // Если не дошли и прошло много времени — переходим к поиску
-        _stateTimer += Time.deltaTime;
-        if (_stateTimer > investigateTime)
+        else
         {
-            searchTarget = _player != null ? _player.position : transform.position;
-            SwitchTo(State.Search);
-        }
-    }
-
-    // ==================== SEARCH ====================
-
-    private void UpdateSearch()
-    {
-        _stateTimer += Time.deltaTime;
-
-        // Обыск области
-        // На этапе 1: проверить, находится ли шкаф в радиусе 3м от точки поиска
-        // Если да — проверить, есть ли игрок внутри
-
-        if (_stateTimer >= searchTime)
-        {
-            // Обыск закончен — возврат к патрулю
-            SwitchTo(State.Patrol);
+            // Ещё не дошли — сбрасываем таймер (продолжаем преследование)
+            _stateTimer = 0f;
         }
     }
 
@@ -158,29 +138,32 @@ public class ResidentBrain : MonoBehaviour
 
     private void OnNoiseEvent(NoiseEvent evt)
     {
-        // Тихий шаг (красться) — игнорируем
+        // Тихий шаг (красться) — радиус 0, игнорируем
         if (evt.radius == 0f)
         {
-            Debug.Log($"[ResidentBrain] Ignoring sneak step at {evt.sourcePosition}");
             return;
         }
 
-        Debug.Log($"[ResidentBrain] Received noise event: {evt.type} at {evt.sourcePosition} radius={evt.radius:F1}m");
-
-        // Проверить слышимость через NoiseReceiver
+        // Проверяем, слышит ли жилец этот шум
         if (receiver != null && receiver.IsHearing(evt))
         {
             float distance = Vector3.Distance(transform.position, evt.sourcePosition);
-            Debug.Log($"[ResidentBrain] HEARD noise! Distance={distance:F1}m, going to investigate");
-            SwitchTo(State.Investigate);
+            Debug.Log($"[ResidentBrain] HEARD {evt.type} at {evt.sourcePosition} (dist={distance:F1}m). Moving to noise position.");
+
+            // Обновляем позицию шума
+            lastHeardNoisePosition = evt.sourcePosition;
+
+            // Сбрасываем таймер (шум свежий)
             _stateTimer = 0f;
-            // Жилец идёт к игроку, а не к точке шума
+
+            // Переключаемся на расследование если не делаем этого
+            if (!_isInvestigating)
+            {
+                SwitchTo(State.Investigate);
+            }
         }
-        else
-        {
-            float distance = Vector3.Distance(transform.position, evt.sourcePosition);
-            Debug.Log($"[ResidentBrain] Did NOT hear noise. Distance={distance:F1}m");
-        }
+        // Шум есть, но жилец его не слышит (слишком далеко для данного типа)
+        // Игнорируем — жилец продолжает движение к предыдущей позиции или возвращается к патрулю
     }
 
     // ==================== STATE TRANSITIONS ====================
@@ -189,8 +172,18 @@ public class ResidentBrain : MonoBehaviour
     {
         currentState = newState;
         _stateTimer = 0f;
+        _isInvestigating = (newState == State.Investigate);
 
-        Debug.Log($"[ResidentBrain] State changed: {currentState}");
+        if (newState == State.Patrol)
+        {
+            // Возвращаемся к патрулю
+            if (patrol != null)
+            {
+                patrol.ResumePatrol();
+            }
+        }
+
+        Debug.Log($"[ResidentBrain] State: {currentState}");
     }
 
     // ==================== DEATH ====================
@@ -205,35 +198,15 @@ public class ResidentBrain : MonoBehaviour
         GameStateManager.Instance?.TriggerDeath();
     }
 
-    /// <summary>
-    /// Вызывается когда игрок спрятался в укрытии.
-    /// Жилец возвращается к патрулированию и теряет игрока.
-    /// </summary>
-    public void PlayerHid()
-    {
-        Debug.Log("[ResidentBrain] Player hid! Returning to patrol.");
-        
-        // Если жилец был в режиме Investigate или Search — возвращаем к Patrol
-        if (currentState != State.Patrol)
-        {
-            SwitchTo(State.Patrol);
-        }
-    }
-
 #if UNITY_EDITOR
     private void OnDrawGizmosSelected()
     {
-        // Рисуем текущую цель
         if (currentState == State.Investigate)
         {
+            // Рисуем позицию последнего услышанного шума
             Gizmos.color = Color.red;
-            Gizmos.DrawWireSphere(investigateTarget, 0.3f);
-            Gizmos.DrawLine(transform.position, investigateTarget);
-        }
-        else if (currentState == State.Search)
-        {
-            Gizmos.color = Color.yellow;
-            Gizmos.DrawWireSphere(searchTarget, 0.5f);
+            Gizmos.DrawWireSphere(lastHeardNoisePosition, 0.3f);
+            Gizmos.DrawLine(transform.position, lastHeardNoisePosition);
         }
     }
 #endif
