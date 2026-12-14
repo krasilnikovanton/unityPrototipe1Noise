@@ -11,6 +11,10 @@ public class TriggerDeath : MonoBehaviour
     [Tooltip("Tag игрока")]
     public string playerTag = "Player";
 
+    [Header("Debug")]
+    [Tooltip("Показывать логи при срабатывании")]
+    public bool debugLogs = true;
+
     private void Awake()
     {
         // Убедимся что CapsuleCollider имеет isTrigger=true
@@ -18,37 +22,57 @@ public class TriggerDeath : MonoBehaviour
         if (collider != null)
         {
             collider.isTrigger = true;
-            Debug.Log($"[TriggerDeath] CapsuleCollider isTrigger = {collider.isTrigger}");
+            if (debugLogs)
+                Debug.Log($"[TriggerDeath] CapsuleCollider isTrigger = {collider.isTrigger}");
         }
         
         // Проверим все коллайдеры
         var colliders = GetComponents<Collider>();
         foreach (var col in colliders)
         {
-            Debug.Log($"[TriggerDeath] Collider: {col.GetType().Name}, isTrigger: {col.isTrigger}");
+            if (debugLogs)
+                Debug.Log($"[TriggerDeath] Collider: {col.GetType().Name}, isTrigger: {col.isTrigger}");
         }
     }
 
     private void OnTriggerEnter(Collider other)
     {
-        Debug.Log($"[TriggerDeath] OnTriggerEnter! Other: {other.gameObject.name}, Tag: {other.tag}");
+        if (debugLogs)
+            Debug.Log($"[TriggerDeath] OnTriggerEnter! Other: {other.gameObject.name}, Tag: {other.tag}");
         
-        if (other.CompareTag(playerTag))
+        // Проверяем по тегу ИЛИ по наличию PlayerController (на случай если тег не настроен)
+        bool isPlayer = other.CompareTag(playerTag);
+        if (!isPlayer)
         {
+            isPlayer = other.GetComponent<PlayerController>() != null;
+        }
+
+        if (isPlayer)
+        {
+            if (debugLogs)
+                Debug.Log($"[TriggerDeath] Player caught! Tag match: {other.CompareTag(playerTag)}, PC found: {isPlayer}");
+
             // Проверяем, не спрятан ли игрок
             var hideController = other.GetComponent<HideController>();
             if (hideController != null && hideController.IsHidden)
             {
-                Debug.Log("[TriggerDeath] Player is hidden! Ignoring.");
+                if (debugLogs)
+                    Debug.Log("[TriggerDeath] Player is hidden! Ignoring.");
                 return;
             }
 
-            Debug.Log("[TriggerDeath] Player caught by resident!");
+            if (debugLogs)
+                Debug.Log("[TriggerDeath] Player caught by resident!");
+            
             GameStateManager.Instance?.TriggerDeath();
 
             // Сообщаем мозгу жильца
             var brain = GetComponent<ResidentBrain>();
             brain?.TriggerPlayerDeath();
+        }
+        else if (debugLogs)
+        {
+            Debug.Log($"[TriggerDeath] Not a player: tag='{other.tag}', hasPlayerController={other.GetComponent<PlayerController>() != null}");
         }
     }
 }

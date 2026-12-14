@@ -47,6 +47,7 @@ public class PlayerController : MonoBehaviour
 
     // Reference на камеру игрока
     private Camera _playerCamera;
+    private Transform _cameraTransform;
 
     // Reference на HideController для проверки скрытия
     private HideController _hideController;
@@ -56,9 +57,21 @@ public class PlayerController : MonoBehaviour
 
     private void Awake()
     {
+        // Ищем камеру: сначала как дочерний объект, потом как Main Camera
         _playerCamera = GetComponentInChildren<Camera>();
+        if (_playerCamera == null)
+        {
+            var mainCam = Camera.main;
+            if (mainCam != null)
+            {
+                _playerCamera = mainCam;
+            }
+        }
+        _cameraTransform = _playerCamera != null ? _playerCamera.transform : null;
+
         _hideController = GetComponent<HideController>();
         _footstepAudio = GetComponent<FootstepAudio>();
+
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;
     }
@@ -85,9 +98,9 @@ public class PlayerController : MonoBehaviour
         transform.rotation = Quaternion.Euler(0f, _yaw, 0f);
 
         // Поворот камеры по X (вверх/вниз)
-        if (_playerCamera != null)
+        if (_cameraTransform != null)
         {
-            _playerCamera.transform.localRotation = Quaternion.Euler(_pitch, 0f, 0f);
+            _cameraTransform.localRotation = Quaternion.Euler(_pitch, 0f, 0f);
         }
     }
 
@@ -166,12 +179,6 @@ public class PlayerController : MonoBehaviour
         _footstepAudio?.PlayStep(isRunning, isSneaking);
     }
 
-    private void CheckSurface()
-    {
-        // Рейкаст вниз для определения поверхности.
-        // Результаты используются в GetSurfaceMultiplier() — метод оставлен для будущей логики.
-    }
-
     /// <summary>
     /// Рейкаст вниз для определения поверхности.
     /// Ищет NoiseSurface компонент на объекте под ногами.
@@ -201,19 +208,35 @@ public class PlayerController : MonoBehaviour
         _isHidden = hidden;
         if (hidden)
         {
+            // Синхронизируем _yaw/_pitch с текущим поворотом тела/камеры
+            // чтобы при выходе из укрытия управление не ломалось.
+            _yaw = transform.eulerAngles.y;
+            _pitch = _cameraTransform != null ? _cameraTransform.localEulerAngles.x : 0f;
+
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
         }
         else
         {
             // Синхронизируем _yaw с реальным поворотом тела после выхода из укрытия.
-            // HideableSpot.Exit() уже установил transform.rotation = exitPoint.rotation,
-            // но _yaw остаётся старым — это ломает управление на втором выходе.
             _yaw = transform.eulerAngles.y;
-            _pitch = _playerCamera != null ? _playerCamera.transform.localEulerAngles.x : 0f;
+            _pitch = _cameraTransform != null ? _cameraTransform.localEulerAngles.x : 0f;
 
             Cursor.lockState = CursorLockMode.Locked;
             Cursor.visible = false;
+        }
+    }
+
+    /// <summary>
+    /// Телепортировать камеру вместе с игроком.
+    /// Вызывается HideableSpot при входе/выходе из укрытия.
+    /// </summary>
+    public void TeleportCamera(Vector3 position, Quaternion rotation)
+    {
+        if (_cameraTransform != null)
+        {
+            _cameraTransform.position = position;
+            _cameraTransform.rotation = rotation;
         }
     }
 }

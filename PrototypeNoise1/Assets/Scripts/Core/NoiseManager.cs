@@ -2,12 +2,35 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// Шина событий шума. Очередь событий, фильтрация по времени.
-/// Подписчики: NoiseReceiver (жилец).
+/// Шина событий шума. Очередь событий, фильтрация по частоте и дедупликация.
+/// Подписчики: NoiseReceiver (жилец), DebugOverlay, NoiseHUD.
 /// </summary>
 public class NoiseManager : MonoBehaviour
 {
-    public static NoiseManager Instance { get; private set; }
+    private static NoiseManager _instance;
+    
+    public static NoiseManager Instance
+    {
+        get
+        {
+            if (_instance == null)
+            {
+                var nmObj = GameObject.Find("NoiseManager");
+                if (nmObj == null)
+                {
+                    nmObj = new GameObject("NoiseManager");
+                    nmObj.name = "NoiseManager";
+                }
+                _instance = nmObj.GetComponent<NoiseManager>();
+                if (_instance == null)
+                {
+                    _instance = nmObj.AddComponent<NoiseManager>();
+                }
+            }
+            return _instance;
+        }
+        private set { _instance = value; }
+    }
 
     [Header("Profile")]
     [Tooltip("Профиль с радиусами всех событий шума")]
@@ -15,32 +38,71 @@ public class NoiseManager : MonoBehaviour
 
     [Header("Queue Settings")]
     [Tooltip("Максимум событий в секунду для фильтрации спама")]
-    public int maxEventsPerSec = 10;
+    [SerializeField] private int maxEventsPerSec = 8;
+
+    [Tooltip("Время жизни события для гизмо и отладки (сек)")]
+    [SerializeField] private float eventLifetime = 2f;
 
     private Queue<NoiseEvent> _eventQueue = new Queue<NoiseEvent>();
-    private int _eventsThisSecond = 0;
     private float _lastCleanupTime = -1f;
+    private float _lastEventTime;
 
     /// <summary>
-    /// Событие вызывается при каждом новом шуме. Подписчики получают NoiseEvent.
+    /// Событие вызывается при каждом новом шуме (однократно, при рождении).
     /// </summary>
-    public event System.Action<NoiseEvent> OnNoiseEmitted;
+    public event System.Action<NoiseEvent> OnNoise;
+
+    /// <summary>
+    /// Устаревший алиас для обратной совместимости. Используйте OnNoise.
+    /// </summary>
+    [System.Obsolete("Use OnNoise instead")]
+    public event System.Action<NoiseEvent> OnNoiseEmitted
+    {
+        add { OnNoise += value; }
+        remove { OnNoise -= value; }
+    }
 
     private void Awake()
     {
-        if (Instance != null && Instance != this)
+        if (_instance != null && _instance != this)
         {
             Destroy(gameObject);
             return;
         }
-        Instance = this;
+        _instance = this;
+    }
+
+    private void OnDestroy()
+    {
+        if (_instance == this)
+            _instance = null;
     }
 
     /// <summary>
     /// Эмитить шум из позиции с заданным радиусом.
+    /// Применяет фильтрацию по частоте и дедупликацию.
     /// </summary>
     public void Emit(Vector3 position, float radius, NoiseEventType type)
     {
+        // Дедупликация: если событие от той же позиции пришло недавно — пропускаем
+        float minIntervalSec = 1f / maxEventsPerSec;
+        if (Time.time - _lastEventTime < minIntervalSec)
+        {
+            return;
+        }
+
+        // Дедупликация по позиции (шаги эмитятся по таймеру, но страховка нужна)
+        if (_eventQueue.Count > 0)
+        {
+            var last = _eventQueue.Peek();
+            if (last.type == type && Vector3.Distance(last.sourcePosition, position) < 0.5f)
+            {
+                return;
+            }
+        }
+
+        _lastEventTime = Time.time;
+
         var evt = new NoiseEvent
         {
             sourcePosition = position,
@@ -52,17 +114,7 @@ public class NoiseManager : MonoBehaviour
 
         _eventQueue.Enqueue(evt);
         CleanupOldEvents();
-        OnNoiseEmitted?.Invoke(evt);
-
-        // Логирование в консоль
-        if (radius > 0f)
-        {
-            Debug.Log($"[NoiseManager] Emit: {type} at {position} radius={radius:F1}m");
-        }
-        else
-        {
-            Debug.Log($"[NoiseManager] Emit: {type} at {position} radius=0 (sneak, no event)");
-        }
+        OnNoise?.Invoke(evt);
     }
 
     /// <summary>
@@ -75,13 +127,14 @@ public class NoiseManager : MonoBehaviour
 
     /// <summary>
     /// Получить все события, которые ещё не истекли.
+    /// Используется для отладочного гизмо.
     /// </summary>
     public List<NoiseEvent> GetActiveEvents()
     {
         var result = new List<NoiseEvent>();
         foreach (var evt in _eventQueue)
         {
-            if (Time.time - evt.timestamp < 5f)
+            if (Time.time - evt.timestamp < eventLifetime)
                 result.Add(evt);
         }
         return result;
@@ -93,7 +146,7 @@ public class NoiseManager : MonoBehaviour
         if (Time.time - _lastCleanupTime < 2f) return;
         _lastCleanupTime = Time.time;
 
-        while (_eventQueue.Count > 0 && Time.time - _eventQueue.Peek().timestamp > 5f)
+        while (_eventQueue.Count > 0 && Time.time - _eventQueue.Peek().timestamp > eventLifetime)
         {
             _eventQueue.Dequeue();
         }
@@ -114,6 +167,8 @@ public class NoiseManager : MonoBehaviour
                 case NoiseEventType.HideEnter: color = Color.magenta; break;
                 case NoiseEventType.HideExit: color = Color.cyan; break;
                 case NoiseEventType.DropItem: color = Color.orange; break;
+                case NoiseEventType.LoudExhale: color = Color.white; break;
+                case NoiseEventType.AnomalyNoise: color = Color.green; break;
                 default: color = Color.white; break;
             }
 

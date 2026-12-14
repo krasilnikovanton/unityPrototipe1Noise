@@ -7,5 +7,7 @@ public enum NoiseEventType
     RunStep,
     HideEnter,
     HideExit,
-    DropItem
+    DropItem,
+    LoudExhale,
+    AnomalyNoise
 }

@@ -57,7 +57,7 @@ public class DebugOverlay : MonoBehaviour
         // Подписка на шумовую шину для логирования
         if (NoiseManager.Instance != null)
         {
-            NoiseManager.Instance.OnNoiseEmitted += OnNoiseEvent;
+            NoiseManager.Instance.OnNoise += OnNoiseEvent;
         }
     }
 
@@ -65,7 +65,7 @@ public class DebugOverlay : MonoBehaviour
     {
         if (NoiseManager.Instance != null)
         {
-            NoiseManager.Instance.OnNoiseEmitted -= OnNoiseEvent;
+            NoiseManager.Instance.OnNoise -= OnNoiseEvent;
         }
     }
 
@@ -131,18 +131,8 @@ public class DebugOverlay : MonoBehaviour
         var receiver = resident.receiver;
         if (receiver != null)
         {
-            // Рисуем 3 радиуса слышимости жильца
-            // Малый — зелёный (слышит всё)
-            Gizmos.color = new Color(0, 1, 0, 0.2f);
-            Gizmos.DrawWireSphere(resident.transform.position, receiver.smallRadius);
-
-            // Средний — жёлтый (слышит бег + ходьбу)
-            Gizmos.color = new Color(1, 1, 0, 0.2f);
-            Gizmos.DrawWireSphere(resident.transform.position, receiver.mediumRadius);
-
-            // Большой — красный (слышит только бег)
-            Gizmos.color = new Color(1, 0, 0, 0.2f);
-            Gizmos.DrawWireSphere(resident.transform.position, receiver.largeRadius);
+            // Гизмо радиусов слышимости теперь рисует сам NoiseReceiver
+            // (круги в точках событий, а не вокруг жильца)
         }
 
         // Рисуем вайпоинты
@@ -198,6 +188,8 @@ public class DebugOverlay : MonoBehaviour
                     case NoiseEventType.HideEnter: color = Color.magenta; break;
                     case NoiseEventType.HideExit: color = Color.cyan; break;
                     case NoiseEventType.DropItem: color = Color.orange; break;
+                    case NoiseEventType.LoudExhale: color = Color.white; break;
+                    case NoiseEventType.AnomalyNoise: color = Color.green; break;
                     default: color = Color.white; break;
                 }
 

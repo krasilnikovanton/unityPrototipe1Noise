@@ -1,15 +1,11 @@
 using UnityEngine;
 
 /// <summary>
-/// Контроллер укрытия: вход/выход, блокировка контроллера, шум при выходе.
-/// При входе в укрытие уведомляет жильца, чтобы он вернулся к патрулю.
+/// Контроллер укрытия: вход/выход, блокировка контроллера, шум при входе/выходе.
+/// При входе в укрытие эмитит HideEnter, при выходе — HideExit.
 /// </summary>
 public class HideController : MonoBehaviour
 {
-    [Header("Hide Settings")]
-    [Tooltip("Радиус шума при выходе из укрытия")]
-    public float hideExitNoiseRadius = 3f;
-
     [Header("Fade")]
     [Tooltip("FadeController для эффекта закрывающихся век")]
     public FadeController fadeController;
@@ -26,6 +22,7 @@ public class HideController : MonoBehaviour
 
     /// <summary>
     /// Вызывается HideableSpot при входе в укрытие.
+    /// Эмитит шум HideEnter.
     /// </summary>
     public void EnterHide(HideableSpot spot, Transform exitPoint)
     {
@@ -39,12 +36,15 @@ public class HideController : MonoBehaviour
         // Эффект закрывающихся век
         fadeController?.FadeIn();
 
-        // Шум входа эмитится HideableSpot
+        // Шум входа — эмитим здесь (единственное место)
+        NoiseEmitter.EmitHideEnter(_playerController.transform.position);
+
         Debug.Log($"[HideController] Player entered hide spot. Exit point: {exitPoint?.name ?? "none"}");
     }
 
     /// <summary>
     /// Вызывается HideableSpot при выходе из укрытия.
+    /// Эмитит шум HideExit.
     /// </summary>
     public void ExitHide()
     {
@@ -64,8 +64,8 @@ public class HideController : MonoBehaviour
             fadeController.FadeOut();
         }
 
-        // Шум выхода
-        NoiseEmitter.EmitHideExit(transform.position);
+        // Шум выхода — единственное место эмиссии
+        NoiseEmitter.EmitHideExit(_playerController.transform.position);
 
         Debug.Log("[HideController] Player exited hide spot.");
     }

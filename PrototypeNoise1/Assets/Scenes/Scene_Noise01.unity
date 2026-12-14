@@ -771,6 +771,53 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NoiseSurface
   surfaceProfile: {fileID: 11400000, guid: 6e5dbb2b8102bf041b303e8bbdecee5a, type: 2}
+--- !u!1 &611573852
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 611573854}
+  - component: {fileID: 611573853}
+  m_Layer: 0
+  m_Name: NoiseManager
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &611573853
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 611573852}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0d5b2e2cf28c45d3bc8e0f1c7ff0775b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::NoiseManager
+  profile: {fileID: 0}
+  maxEventsPerSec: 8
+  eventLifetime: 2
+--- !u!4 &611573854
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 611573852}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &617417959
 GameObject:
   m_ObjectHideFlags: 0
@@ -1112,6 +1159,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::InteractionSystem
   interactRadius: 2
   interactPromptText: {fileID: 0}
+  closetName: Shkaf_1
 --- !u!114 &686733821
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1124,7 +1172,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a8c8547e28c347768f6828a97a4107b8, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::HideController
-  hideExitNoiseRadius: 3
   fadeController: {fileID: 0}
 --- !u!114 &686733822
 MonoBehaviour:
@@ -1338,6 +1385,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::NoiseManager
   profile: {fileID: 11400000, guid: ead697250c7b63442aba20001a168305, type: 2}
   maxEventsPerSec: 10
+  eventLifetime: 2
 --- !u!114 &716555298
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1798,10 +1846,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::HideableSpot
   teleportTarget: {fileID: 1005081802}
   exitPoint: {fileID: 767111408}
-  interactableLayer:
-    serializedVersion: 2
-    m_Bits: 16
   interactRadius: 2
+  playerController: {fileID: 0}
+  hideController: {fileID: 0}
 --- !u!1 &1162851842
 GameObject:
   m_ObjectHideFlags: 0
@@ -2413,6 +2460,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TriggerDeath
   playerTag: Player
+  debugLogs: 1
 --- !u!114 &1602346249
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2430,6 +2478,7 @@ MonoBehaviour:
   lastHeardNoisePosition: {x: 0, y: 0, z: 0}
   patrol: {fileID: 0}
   receiver: {fileID: 0}
+  debugLogs: 1
 --- !u!114 &1602346250
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2477,10 +2526,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8462f62e3bb14832b7721483e83f3b93, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NoiseReceiver
-  smallRadius: 2
-  mediumRadius: 4
-  largeRadius: 6
-  wallAttenuation: 0.5
+  hearingMul: 1
+  useWallPenalty: 0
+  wallPenaltyMeters: 2
+  debugLogs: 1
+  debugGizmos: 1
 --- !u!1 &1617666036
 GameObject:
   m_ObjectHideFlags: 0
@@ -3206,3 +3256,4 @@ SceneRoots:
   - {fileID: 1505738352}
   - {fileID: 617417960}
   - {fileID: 1440806648}
+  - {fileID: 611573854}

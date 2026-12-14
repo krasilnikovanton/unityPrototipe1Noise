@@ -16,20 +16,44 @@ public class HideableSpot : MonoBehaviour, IInteractable
     public Transform exitPoint;
 
     [Header("Settings")]
-    [Tooltip("Layer для интерактивных объектов")]
-    public LayerMask interactableLayer = 1 << 4;
-
     [Tooltip("Расстояние для взаимодействия с шкафом (м)")]
     public float interactRadius = 2f;
 
-    private PlayerController _playerController;
-    private HideController _hideController;
+    [Header("References")]
+    [Tooltip("Контроллер игрока (настраивается в инспекторе)")]
+    public PlayerController playerController;
+
+    [Tooltip("Контроллер укрытия (настраивается в инспекторе)")]
+    public HideController hideController;
+
     private bool _isOccupied = false;
 
-    private void Awake()
+    private PlayerController CachedPlayerController
     {
-        _playerController = FindObjectOfType<PlayerController>();
-        _hideController = FindObjectOfType<HideController>();
+        get
+        {
+            if (playerController == null)
+            {
+                var playerGO = GameObject.Find("Player");
+                if (playerGO != null)
+                    playerController = playerGO.GetComponent<PlayerController>();
+            }
+            return playerController;
+        }
+    }
+
+    private HideController CachedHideController
+    {
+        get
+        {
+            if (hideController == null)
+            {
+                var playerGO = GameObject.Find("Player");
+                if (playerGO != null)
+                    hideController = playerGO.GetComponent<HideController>();
+            }
+            return hideController;
+        }
     }
 
     /// <summary>
@@ -37,11 +61,17 @@ public class HideableSpot : MonoBehaviour, IInteractable
     /// </summary>
     public void Interact()
     {
-        // Проверяем расстояние до шкафа
-        float distanceToCloset = Vector3.Distance(transform.position, _playerController.transform.position);
+        var pc = CachedPlayerController;
+        if (pc == null)
+        {
+            Debug.LogError("[HideableSpot] PlayerController not found! Check that 'Player' GameObject exists and has PlayerController component.");
+            return;
+        }
+
+        float distanceToCloset = Vector3.Distance(transform.position, pc.transform.position);
         if (distanceToCloset > interactRadius)
         {
-            Debug.Log("[HideableSpot] Too far from closet!");
+            Debug.LogWarning($"[HideableSpot] Too far from closet! dist={distanceToCloset:F1}m > {interactRadius}m");
             return;
         }
 
@@ -59,52 +89,46 @@ public class HideableSpot : MonoBehaviour, IInteractable
 
     private void Enter()
     {
-        // Телепорт игрока внутрь шкафа
-        if (_playerController != null && teleportTarget != null)
+        var pc = CachedPlayerController;
+        if (pc != null && teleportTarget != null)
         {
-            _playerController.transform.position = teleportTarget.position;
-            if (teleportTarget.rotation != Quaternion.identity)
-            {
-                _playerController.transform.rotation = teleportTarget.rotation;
-            }
+            pc.transform.position = teleportTarget.position;
+            pc.transform.rotation = teleportTarget.rotation;
+            
+            // Телепортируем камеру вместе с игроком
+            pc.TeleportCamera(teleportTarget.position, teleportTarget.rotation);
         }
 
         _isOccupied = true;
 
-        // Сообщить HideController
-        if (_hideController != null)
+        var hc = CachedHideController;
+        if (hc != null)
         {
-            _hideController.EnterHide(this, exitPoint);
+            hc.EnterHide(this, exitPoint);
         }
-
-        // Шум входа
-        NoiseEmitter.EmitHideEnter(transform.position);
 
         Debug.Log("[HideableSpot] Player entered hide spot.");
     }
 
     private void Exit()
     {
-        // Телепорт игрока перед шкаф (между стенами)
-        if (_playerController != null && exitPoint != null)
+        var pc = CachedPlayerController;
+        if (pc != null && exitPoint != null)
         {
-            _playerController.transform.position = exitPoint.position;
-            if (exitPoint.rotation != Quaternion.identity)
-            {
-                _playerController.transform.rotation = exitPoint.rotation;
-            }
+            pc.transform.position = exitPoint.position;
+            pc.transform.rotation = exitPoint.rotation;
+            
+            // Телепортируем камеру вместе с игроком
+            pc.TeleportCamera(exitPoint.position, exitPoint.rotation);
         }
 
         _isOccupied = false;
 
-        // Сообщить HideController
-        if (_hideController != null)
+        var hc = CachedHideController;
+        if (hc != null)
         {
-            _hideController.ExitHide();
+            hc.ExitHide();
         }
-
-        // Шум выхода
-        NoiseEmitter.EmitHideExit(transform.position);
 
         Debug.Log("[HideableSpot] Player exited hide spot.");
     }
@@ -112,7 +136,6 @@ public class HideableSpot : MonoBehaviour, IInteractable
 #if UNITY_EDITOR
     private void OnDrawGizmosSelected()
     {
-        // Визуализация точек телепорта
         if (teleportTarget != null)
         {
             Gizmos.color = Color.blue;
@@ -127,7 +150,6 @@ public class HideableSpot : MonoBehaviour, IInteractable
             Gizmos.DrawLine(transform.position, exitPoint.position);
         }
 
-        // Радиус взаимодействия
         Gizmos.color = Color.white;
         Gizmos.DrawWireSphere(transform.position, interactRadius);
     }

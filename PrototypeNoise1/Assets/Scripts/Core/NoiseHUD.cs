@@ -40,7 +40,7 @@ public class NoiseHUD : MonoBehaviour
         // Подписка на шумовую шину
         if (NoiseManager.Instance != null)
         {
-            NoiseManager.Instance.OnNoiseEmitted += OnNoiseEvent;
+            NoiseManager.Instance.OnNoise += OnNoiseEvent;
         }
 
         // Инициализация UI
@@ -65,7 +65,7 @@ public class NoiseHUD : MonoBehaviour
     {
         if (NoiseManager.Instance != null)
         {
-            NoiseManager.Instance.OnNoiseEmitted -= OnNoiseEvent;
+            NoiseManager.Instance.OnNoise -= OnNoiseEvent;
         }
     }
 
@@ -84,8 +84,6 @@ public class NoiseHUD : MonoBehaviour
         segmentsToActivate = Mathf.Clamp(segmentsToActivate, 0, segmentCount);
 
         if (segmentsToActivate == 0) return; // Крадучись — не показываем
-
-        Debug.Log($"[NoiseHUD] Event: {evt.type}, radius={evt.radius}, segments={segmentsToActivate}");
 
         // Активируем сегменты
         for (int i = 0; i < segmentsToActivate && i < segmentCount; i++)

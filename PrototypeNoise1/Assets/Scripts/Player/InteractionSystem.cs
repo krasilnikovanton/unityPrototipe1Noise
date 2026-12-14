@@ -16,8 +16,11 @@ public class InteractionSystem : MonoBehaviour
     [Tooltip("Text для подсказки взаимодействия")]
     public UnityEngine.UI.Text interactPromptText;
 
+    [Header("Debug")]
+    [Tooltip("Искать шкаф по имени")]
+    public string closetName = "Shkaf_1";
+
     private Transform _currentInteractable;
-    private bool _interactPressed;
 
     private void Update()
     {
@@ -27,15 +30,14 @@ public class InteractionSystem : MonoBehaviour
 
     private void UpdateInteraction()
     {
-        // Проверяем расстояние до шкафа (простой способ)
-        var closet = GameObject.Find("Shkaf_1");
+        // Ищем шкаф по имени
+        var closet = GameObject.Find(closetName);
         if (closet != null)
         {
             float distanceToCloset = Vector3.Distance(transform.position, closet.transform.position);
-            
+
             if (distanceToCloset <= interactRadius)
             {
-                // Показываем подсказку
                 if (interactPromptText != null)
                 {
                     interactPromptText.text = "E — Войти";
@@ -56,7 +58,6 @@ public class InteractionSystem : MonoBehaviour
 
     private void CheckInteractInput()
     {
-        // Используем Input System (не UnityEngine.Input!)
         var keyboard = Keyboard.current;
         if (keyboard == null) return;
 
