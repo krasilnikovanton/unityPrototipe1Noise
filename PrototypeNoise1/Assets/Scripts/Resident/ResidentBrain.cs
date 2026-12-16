@@ -1,10 +1,11 @@
 using UnityEngine;
 
 /// <summary>
-/// FSM жильца: Patrol → Investigate → Search → Patrol.
-/// Жилец реагирует ТОЛЬКО на события от NoiseReceiver.OnHeard.
-/// Не читает позицию игрока напрямую — цель обновляется только событиями шума.
-/// Смерть обрабатывается TriggerDeath компонентом (коллайдер).
+/// FSM жильца: Patrol → Investigate → Dead.
+/// Жилец реагирует на ПОСЛЕДНЮЮ точку шума, которую он слышит.
+/// Если шум прекращается (игрок уходит из зоны слышимости) — жилец возвращается к патрулю.
+/// Если игрок продолжает шуметь — жилец обновляет цель и преследует новый источник.
+/// Касание игрока = смерть.
 /// </summary>
 public class ResidentBrain : MonoBehaviour
 {
@@ -12,18 +13,14 @@ public class ResidentBrain : MonoBehaviour
     {
         Patrol,
         Investigate,
-        Search,
         Dead
     }
 
     public State currentState { get; private set; }
 
     [Header("Settings")]
-    [Tooltip("Время расследования после услышанного шума (сек)")]
+    [Tooltip("Время исследования после последнего услышанного шума (сек)")]
     public float investigateTime = 4f;
-
-    [Tooltip("Время поиска после потери следа (сек)")]
-    public float searchTime = 2f;
 
     [Header("Investigate")]
     [Tooltip("Позиция последнего услышанного шума")]
@@ -33,12 +30,8 @@ public class ResidentBrain : MonoBehaviour
     public ResidentPatrol patrol;
     public NoiseReceiver receiver;
 
-    [Header("Debug")]
-    [Tooltip("Показывать логи при срабатывании")]
-    public bool debugLogs = true;
-
     private float _stateTimer = 0f;
-    private float _lastNoiseTime = 0f;
+    private Transform _player;
     private bool _isInvestigating = false;
 
     private void Awake()
@@ -50,30 +43,20 @@ public class ResidentBrain : MonoBehaviour
     private void Start()
     {
         currentState = State.Patrol;
+        _player = FindObjectOfType<PlayerController>()?.transform;
 
-        // Подписка на события слуха жильца (а не на сырую шину)
-        if (receiver != null)
+        // Подписка на события шума
+        if (NoiseManager.Instance != null)
         {
-            receiver.OnHeard += OnNoiseHeard;
-            if (debugLogs)
-                Debug.Log("[ResidentBrain] Subscribed to receiver.OnHeard");
-        }
-        else
-        {
-            Debug.LogError("[ResidentBrain] NoiseReceiver component not found on resident!");
-        }
-
-        if (NoiseManager.Instance == null)
-        {
-            Debug.LogError("[ResidentBrain] NoiseManager.Instance is null! Noise events will not be received.");
+            NoiseManager.Instance.OnNoiseEmitted += OnNoiseEvent;
         }
     }
 
     private void OnDestroy()
     {
-        if (receiver != null)
+        if (NoiseManager.Instance != null)
         {
-            receiver.OnHeard -= OnNoiseHeard;
+            NoiseManager.Instance.OnNoiseEmitted -= OnNoiseEvent;
         }
     }
 
@@ -87,10 +70,8 @@ public class ResidentBrain : MonoBehaviour
             case State.Investigate:
                 UpdateInvestigate();
                 break;
-            case State.Search:
-                UpdateSearch();
-                break;
             case State.Dead:
+                // В состоянии Dead Resident не делает ничего
                 break;
         }
     }
@@ -119,14 +100,34 @@ public class ResidentBrain : MonoBehaviour
             // Пришли — запускаем таймер
             _stateTimer += Time.deltaTime;
 
-            // Проверка: было ли новое событие шума за время lostTrackTime?
-            float timeSinceLastNoise = Time.time - _lastNoiseTime;
-            if (timeSinceLastNoise >= investigateTime)
+            // Проверяем: игрок рядом? (смерть по касанию)
+            if (_player != null)
             {
-                if (debugLogs)
-                    Debug.Log($"[ResidentBrain] Noise timeout. Switching to Search. timeSinceLastNoise={timeSinceLastNoise:F1}s");
-                SwitchTo(State.Search);
-                return;
+                float distToPlayer = Vector3.Distance(transform.position, _player.position);
+
+                // Игрок спрятался — возвращаемся к патрулю
+                var hideController = _player.GetComponent<HideController>();
+                if (hideController != null && hideController.IsHidden)
+                {
+                    Debug.Log("[ResidentBrain] Player is hidden! Returning to patrol.");
+                    SwitchTo(State.Patrol);
+                    return;
+                }
+
+                // Касание игрока — смерть
+                if (distToPlayer < 1f)
+                {
+                    Debug.Log("[ResidentBrain] Player caught!");
+                    TriggerPlayerDeath();
+                    return;
+                }
+            }
+
+            // Таймаут: шум больше не слышен — возвращаемся к патрулю
+            if (_stateTimer >= investigateTime)
+            {
+                Debug.Log($"[ResidentBrain] Noise timeout ({investigateTime:F1}s). Returning to patrol.");
+                SwitchTo(State.Patrol);
             }
         }
         else
@@ -136,57 +137,36 @@ public class ResidentBrain : MonoBehaviour
         }
     }
 
-    // ==================== SEARCH ====================
+    // ==================== NOISE HANDLING ====================
 
-    private void UpdateSearch()
+    private void OnNoiseEvent(NoiseEvent evt)
     {
-        // Жилец стоит у последней услышанной точки и ищет
-        _stateTimer += Time.deltaTime;
-
-        if (_stateTimer >= searchTime)
+        // Тихий шаг (красться) — радиус 0, игнорируем
+        if (evt.radius == 0f)
         {
-            if (debugLogs)
-                Debug.Log("[ResidentBrain] Search complete. Returning to patrol.");
-            SwitchTo(State.Patrol);
-        }
-    }
-
-    // ==================== NOISE HANDLING (событийная модель) ====================
-
-    /// <summary>
-    /// Вызывается NoiseReceiver когда жилец реально услышал шум.
-    /// Цель — sourcePosition события, никогда — живая позиция игрока.
-    /// </summary>
-    private void OnNoiseHeard(NoiseEvent evt)
-    {
-        if (debugLogs)
-            Debug.Log($"[ResidentBrain] OnNoiseHeard: {evt.type} at {evt.sourcePosition}");
-
-        // Обновляем позицию шума
-        lastHeardNoisePosition = evt.sourcePosition;
-
-        // Сбрасываем таймер (шум свежий)
-        _stateTimer = 0f;
-        _lastNoiseTime = Time.time;
-
-        // События укрытия — переходим в Search
-        if (evt.type == NoiseEventType.HideEnter)
-        {
-            if (debugLogs)
-                Debug.Log("[ResidentBrain] Player hid! Switching to Search.");
-            SwitchTo(State.Search);
             return;
         }
 
-        // События выхода из укрытия — новое событие шума, идем к точке
-        if (evt.type == NoiseEventType.HideExit)
+        // Проверяем, слышит ли жилец этот шум
+        if (receiver != null && receiver.IsHearing(evt))
         {
-            if (debugLogs)
-                Debug.Log("[ResidentBrain] Player exited hide! Investigating.");
-        }
+            float distance = Vector3.Distance(transform.position, evt.sourcePosition);
+            Debug.Log($"[ResidentBrain] HEARD {evt.type} at {evt.sourcePosition} (dist={distance:F1}m). Moving to noise position.");
 
-        // Переключаемся на расследование
-        SwitchTo(State.Investigate);
+            // Обновляем позицию шума
+            lastHeardNoisePosition = evt.sourcePosition;
+
+            // Сбрасываем таймер (шум свежий)
+            _stateTimer = 0f;
+
+            // Переключаемся на расследование если не делаем этого
+            if (!_isInvestigating)
+            {
+                SwitchTo(State.Investigate);
+            }
+        }
+        // Шум есть, но жилец его не слышит (слишком далеко для данного типа)
+        // Игнорируем — жилец продолжает движение к предыдущей позиции или возвращается к патрулю
     }
 
     // ==================== STATE TRANSITIONS ====================
@@ -206,23 +186,19 @@ public class ResidentBrain : MonoBehaviour
             }
         }
 
-        if (debugLogs)
-            Debug.Log($"[ResidentBrain] State: {currentState}");
+        Debug.Log($"[ResidentBrain] State: {currentState}");
     }
 
     // ==================== DEATH ====================
 
     /// <summary>
-    /// Вызывается TriggerDeath при касании коллайдера с игроком.
-    /// Смерть обрабатывается через триггер-коллайдер, а не через чтение позиции игрока.
-    /// GameStateManager уже вызван из TriggerDeath — здесь только лог.
+    /// Вызывается CapsuleCollider при касании с игроком.
     /// </summary>
     public void TriggerPlayerDeath()
     {
-        if (debugLogs)
-            Debug.Log("[ResidentBrain] Player caught! Death triggered.");
+        Debug.Log("[ResidentBrain] Player caught! Death triggered.");
         currentState = State.Dead;
-        // GameStateManager.Instance?.TriggerDeath() уже вызван из TriggerDeath!
+        GameStateManager.Instance?.TriggerDeath();
     }
 
 #if UNITY_EDITOR

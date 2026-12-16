@@ -89,6 +89,23 @@ public class NoiseReceiver : MonoBehaviour
                                dir.magnitude, 0);
     }
 
+    /// <summary>
+    /// Проверить, слышит ли жилец данное событие шума.
+    /// Используется ResidentBrain для проверки слышимости.
+    /// </summary>
+    public bool IsHearing(NoiseEvent evt)
+    {
+        if (evt.radius <= 0f) return false;
+
+        float distance = Vector3.Distance(transform.position, evt.sourcePosition);
+        float effective = evt.radius * hearingMul;
+
+        if (useWallPenalty && HasWallBetween(evt.sourcePosition))
+            effective -= wallPenaltyMeters;
+
+        return distance <= effective;
+    }
+
 #if UNITY_EDITOR
     [SerializeField] private bool debugGizmos = true;
     private void OnDrawGizmosSelected()
