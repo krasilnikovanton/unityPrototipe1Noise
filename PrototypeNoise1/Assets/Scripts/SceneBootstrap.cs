@@ -9,6 +9,14 @@ public class SceneBootstrap : MonoBehaviour
 {
     private void Start()
     {
+        // Создаём GameStateManager если его нет
+        if (GameStateManager.Instance == null)
+        {
+            var gmObj = new GameObject("GameStateManager");
+            gmObj.AddComponent<GameStateManager>();
+            Debug.Log("[SceneBootstrap] GameStateManager created.");
+        }
+        
         // NoiseManager создаётся лениво через NoiseManager.Instance (static property)
         // Просто обращаемся к Instance чтобы гарантировать создание
         var nm = NoiseManager.Instance;

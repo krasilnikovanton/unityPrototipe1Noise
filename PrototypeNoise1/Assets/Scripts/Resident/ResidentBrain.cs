@@ -215,13 +215,14 @@ public class ResidentBrain : MonoBehaviour
     /// <summary>
     /// Вызывается TriggerDeath при касании коллайдера с игроком.
     /// Смерть обрабатывается через триггер-коллайдер, а не через чтение позиции игрока.
+    /// GameStateManager уже вызван из TriggerDeath — здесь только лог.
     /// </summary>
     public void TriggerPlayerDeath()
     {
         if (debugLogs)
             Debug.Log("[ResidentBrain] Player caught! Death triggered.");
         currentState = State.Dead;
-        GameStateManager.Instance?.TriggerDeath();
+        // GameStateManager.Instance?.TriggerDeath() уже вызван из TriggerDeath!
     }
 
 #if UNITY_EDITOR

@@ -41,9 +41,17 @@ public class NoiseReceiver : MonoBehaviour
 
     private void OnDisable()
     {
-        if (NoiseManager.Instance != null)
+        try
         {
-            NoiseManager.Instance.OnNoise -= HandleNoise;
+            var nm = NoiseManager.Instance;
+            if (nm != null)
+            {
+                nm.OnNoise -= HandleNoise;
+            }
+        }
+        catch
+        {
+            // NoiseManager может быть уничтожен во время закрытия сцены
         }
     }
 

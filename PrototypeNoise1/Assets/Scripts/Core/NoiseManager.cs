@@ -13,20 +13,34 @@ public class NoiseManager : MonoBehaviour
     {
         get
         {
-            if (_instance == null)
+            // Если _instance уже установлен и валиден — возвращаем его
+            if (_instance != null)
+                return _instance;
+
+            // Если _instance был, но GameObject уничтожен — сбрасываем
+            // GameObject.Find() пада��т с assertion на уничтожаемых объектах
+            try
             {
                 var nmObj = GameObject.Find("NoiseManager");
-                if (nmObj == null)
+                if (nmObj != null && nmObj.activeInHierarchy)
                 {
-                    nmObj = new GameObject("NoiseManager");
-                    nmObj.name = "NoiseManager";
-                }
-                _instance = nmObj.GetComponent<NoiseManager>();
-                if (_instance == null)
-                {
+                    _instance = nmObj.GetComponent<NoiseManager>();
+                    if (_instance != null)
+                        return _instance;
+
                     _instance = nmObj.AddComponent<NoiseManager>();
+                    return _instance;
                 }
             }
+            catch
+            {
+                // GameObject.Find() может упасть при уничтожении сцены
+                return null;
+            }
+
+            // Создаём новый если не нашли
+            var nmObj2 = new GameObject("NoiseManager");
+            _instance = nmObj2.AddComponent<NoiseManager>();
             return _instance;
         }
         private set { _instance = value; }
