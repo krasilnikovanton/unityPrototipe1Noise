@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 /// <summary>
 /// FSM жильца: Patrol → Investigate → Dead.
@@ -198,7 +199,24 @@ public class ResidentBrain : MonoBehaviour
     {
         Debug.Log("[ResidentBrain] Player caught! Death triggered.");
         currentState = State.Dead;
-        GameStateManager.Instance?.TriggerDeath();
+        
+        // Вызываем GameStateManager если он есть, иначе перезапускаем сцену напрямую
+        if (GameStateManager.Instance != null)
+        {
+            GameStateManager.Instance.TriggerDeath();
+        }
+        else
+        {
+            Debug.LogWarning("[ResidentBrain] GameStateManager.Instance is null! Restarting scene directly.");
+            RestartSceneDirectly();
+        }
+    }
+
+    private void RestartSceneDirectly()
+    {
+        Debug.Log("[ResidentBrain] Restarting scene directly...");
+        var scene = SceneManager.GetActiveScene();
+        SceneManager.LoadScene(scene.buildIndex);
     }
 
 #if UNITY_EDITOR

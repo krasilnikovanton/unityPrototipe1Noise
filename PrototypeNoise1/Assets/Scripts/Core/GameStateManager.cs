@@ -7,7 +7,25 @@ using UnityEngine.SceneManagement;
 /// </summary>
 public class GameStateManager : MonoBehaviour
 {
-    public static GameStateManager Instance { get; private set; }
+    private static GameStateManager _instance;
+    
+    public static GameStateManager Instance
+    {
+        get
+        {
+            if (_instance == null)
+            {
+                var gmObj = FindObjectOfType<GameStateManager>();
+                if (gmObj == null)
+                {
+                    gmObj = new GameObject("GameStateManager").AddComponent<GameStateManager>();
+                }
+                _instance = gmObj;
+            }
+            return _instance;
+        }
+        private set { _instance = value; }
+    }
 
     [Header("Death Settings")]
     [Tooltip("Время до рестарта после смерти (сек)")]
@@ -20,12 +38,17 @@ public class GameStateManager : MonoBehaviour
 
     private void Awake()
     {
-        if (Instance != null && Instance != this)
+        if (_instance != null && _instance != this)
         {
             Destroy(gameObject);
             return;
         }
-        Instance = this;
+        _instance = this;
+    }
+
+    private void OnDestroy()
+    {
+        if (_instance == this) _instance = null;
     }
 
     /// <summary>
@@ -36,21 +59,30 @@ public class GameStateManager : MonoBehaviour
         if (_isDead) return;
         _isDead = true;
 
-        Debug.Log("[GameStateManager] Player died!");
+        Debug.Log("[GameStateManager] Player died! Restarting in " + deathRestartDelay + "s...");
 
         if (deathText != null)
         {
             deathText.text = "ВЫ ПОЙМАНЫ\n\nРестарт...";
             deathText.enabled = true;
         }
+        else
+        {
+            Debug.Log("[GameStateManager] No deathText assigned, using Debug.Log instead.");
+        }
 
+        // Запускаем рестарт через 2 секунды
         Invoke(nameof(RestartScene), deathRestartDelay);
     }
 
     private void RestartScene()
     {
-        var scene = SceneManager.GetActiveScene();
-        SceneManager.LoadScene(scene.buildIndex);
+        if (_isDead)
+        {
+            Debug.Log("[GameStateManager] Restarting scene...");
+            var scene = SceneManager.GetActiveScene();
+            SceneManager.LoadScene(scene.buildIndex);
+        }
     }
 
     /// <summary>
@@ -58,12 +90,8 @@ public class GameStateManager : MonoBehaviour
     /// </summary>
     public void RestartNow()
     {
+        Debug.Log("[GameStateManager] Manual restart.");
         var scene = SceneManager.GetActiveScene();
         SceneManager.LoadScene(scene.buildIndex);
-    }
-
-    private void OnDestroy()
-    {
-        if (Instance == this) Instance = null;
     }
 }

@@ -83,6 +83,7 @@ public class TriggerDeath : MonoBehaviour
 
     private void RestartScene()
     {
+        Debug.Log("[TriggerDeath] Restarting scene...");
         var scene = SceneManager.GetActiveScene();
         SceneManager.LoadScene(scene.buildIndex);
     }
