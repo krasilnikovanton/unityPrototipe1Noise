@@ -73,8 +73,10 @@ public class TriggerDeath : MonoBehaviour
         }
         else
         {
-            // Если нет UI Text — показываем Debug.Log
-            Debug.Log("[TriggerDeath] Player died! Restarting in 2 seconds...");
+#if UNITY_EDITOR
+            if (debugLogs)
+                Debug.Log("[TriggerDeath] Player died! Restarting in 2 seconds...");
+#endif
         }
 
         // Перезапускаем сцену через 2 секунды
@@ -83,7 +85,10 @@ public class TriggerDeath : MonoBehaviour
 
     private void RestartScene()
     {
-        Debug.Log("[TriggerDeath] Restarting scene...");
+#if UNITY_EDITOR
+        if (debugLogs)
+            Debug.Log("[TriggerDeath] Restarting scene...");
+#endif
         var scene = SceneManager.GetActiveScene();
         SceneManager.LoadScene(scene.buildIndex);
     }

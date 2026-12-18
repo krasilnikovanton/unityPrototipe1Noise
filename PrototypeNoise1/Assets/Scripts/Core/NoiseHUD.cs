@@ -2,9 +2,9 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// Шкала шума на HUD: 5 сегментов, каждый = 2 метра радиуса.
-/// Отображает радиус последнего события шума игрока.
-/// Сегмент загорается в момент события и гаснет за 2 секунды.
+/// Шкала шума на HUD: 3 сегмента, синхронна режиму движения игрока.
+/// Присед → 1-й сегмент, шаг → 2-й, бег → 3-й.
+/// Показывает «текущий режим», не сумму событий.
 /// </summary>
 public class NoiseHUD : MonoBehaviour
 {
@@ -12,37 +12,19 @@ public class NoiseHUD : MonoBehaviour
     [Tooltip("Заголовок шкалы")]
     public string labelText = "ШУМ";
 
-    [Tooltip("Количество сегментов")]
-    public int segmentCount = 5;
-
-    [Tooltip("Время затухания сегмента (сек)")]
-    public float fadeDuration = 2f;
-
     [Header("UI Elements")]
     [Tooltip("Text заголовка")]
     public Text label;
 
-    [Tooltip("Массив Image для сегментов")]
+    [Tooltip("Массив Image для 3 сегментов (присед, шаг, бег)")]
     public Image[] segments;
 
-    // Состояние сегментов
-    private float[] _segmentTimers;
-    private float[] _segmentValues;
-
-    private void Awake()
-    {
-        _segmentTimers = new float[segmentCount];
-        _segmentValues = new float[segmentCount];
-    }
+    // Состояние текущего режима
+    private int _currentMode = -1; // 0=присед, 1=шаг, 2=бег
+    private float _modeTimer = 0f;
 
     private void Start()
     {
-        // Подписка на шумовую шину
-        if (NoiseManager.Instance != null)
-        {
-            NoiseManager.Instance.OnNoise += OnNoiseEvent;
-        }
-
         // Инициализация UI
         if (label != null)
         {
@@ -61,64 +43,58 @@ public class NoiseHUD : MonoBehaviour
         }
     }
 
-    private void OnDestroy()
+    /// <summary>
+    /// Обновить режим движения игрока.
+    /// Вызывается из PlayerController при смене режима.
+    /// </summary>
+    public void SetMovementMode(int mode)
     {
-        if (NoiseManager.Instance != null)
+        if (mode < 0 || mode >= segments.Length) return;
+
+        _currentMode = mode;
+        _modeTimer = 1f; // Показывать минимум 1 сек
+
+        // Активируем только текущий сегмент
+        for (int i = 0; i < segments.Length; i++)
         {
-            NoiseManager.Instance.OnNoise -= OnNoiseEvent;
+            if (segments[i] == null) continue;
+
+            if (i == mode)
+            {
+                Color color = segments[i].color;
+                color.a = 1f; // Яркий
+                segments[i].color = color;
+            }
+            else
+            {
+                Color color = segments[i].color;
+                color.a = 0.5f; // Тёмный
+                segments[i].color = color;
+            }
         }
     }
 
     private void Update()
     {
-        UpdateSegments();
-    }
-
-    /// <summary>
-    /// Вызывается при каждом событии шума.
-    /// </summary>
-    private void OnNoiseEvent(NoiseEvent evt)
-    {
-        // Определяем, сколько сегментов зажечь
-        int segmentsToActivate = Mathf.CeilToInt(evt.radius / 2f);
-        segmentsToActivate = Mathf.Clamp(segmentsToActivate, 0, segmentCount);
-
-        if (segmentsToActivate == 0) return; // Крадучись — не показываем
-
-        // Активируем сегменты
-        for (int i = 0; i < segmentsToActivate && i < segmentCount; i++)
+        // Автоматическое гашение сегментов через 1 сек после смены режима
+        if (_modeTimer > 0f)
         {
-            _segmentTimers[i] = fadeDuration;
-            _segmentValues[i] = 1f;
-        }
-    }
-
-    private void UpdateSegments()
-    {
-        if (segments == null) return;
-
-        for (int i = 0; i < segmentCount; i++)
-        {
-            if (_segmentTimers[i] > 0f)
+            _modeTimer -= Time.deltaTime;
+            if (_modeTimer <= 0f)
             {
-                _segmentTimers[i] -= Time.deltaTime;
-                float alpha = Mathf.Clamp01(_segmentTimers[i] / fadeDuration);
-
-                if (segments[i] != null)
+                _currentMode = -1;
+                // Гасим все сегменты
+                if (segments != null)
                 {
-                    Color color = segments[i].color;
-                    color.a = alpha;
-                    segments[i].color = color;
-                }
-            }
-            else
-            {
-                // Сегмент погас
-                if (segments[i] != null)
-                {
-                    Color color = segments[i].color;
-                    color.a = 0.5f;
-                    segments[i].color = color;
+                    foreach (var seg in segments)
+                    {
+                        if (seg != null)
+                        {
+                            Color color = seg.color;
+                            color.a = 0.5f;
+                            seg.color = color;
+                        }
+                    }
                 }
             }
         }

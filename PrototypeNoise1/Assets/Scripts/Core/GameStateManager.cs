@@ -59,16 +59,14 @@ public class GameStateManager : MonoBehaviour
         if (_isDead) return;
         _isDead = true;
 
-        Debug.Log("[GameStateManager] Player died! Restarting in " + deathRestartDelay + "s...");
+#if UNITY_EDITOR
+        Debug.Log($"[GameStateManager] Player died! Restarting in {deathRestartDelay}s...");
+#endif
 
         if (deathText != null)
         {
             deathText.text = "ВЫ ПОЙМАНЫ\n\nРестарт...";
             deathText.enabled = true;
-        }
-        else
-        {
-            Debug.Log("[GameStateManager] No deathText assigned, using Debug.Log instead.");
         }
 
         // Запускаем рестарт через 2 секунды
@@ -79,7 +77,9 @@ public class GameStateManager : MonoBehaviour
     {
         if (_isDead)
         {
+#if UNITY_EDITOR
             Debug.Log("[GameStateManager] Restarting scene...");
+#endif
             var scene = SceneManager.GetActiveScene();
             SceneManager.LoadScene(scene.buildIndex);
         }
@@ -90,7 +90,9 @@ public class GameStateManager : MonoBehaviour
     /// </summary>
     public void RestartNow()
     {
+#if UNITY_EDITOR
         Debug.Log("[GameStateManager] Manual restart.");
+#endif
         var scene = SceneManager.GetActiveScene();
         SceneManager.LoadScene(scene.buildIndex);
     }

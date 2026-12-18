@@ -6,6 +6,9 @@ using UnityEngine;
 /// </summary>
 public class HideController : MonoBehaviour
 {
+    [Header("Debug")]
+    [Tooltip("Показывать логи при входе/выходе из укрытия")]
+    public bool debugLogs = true;
     [Header("Fade")]
     [Tooltip("FadeController для эффекта закрывающихся век")]
     public FadeController fadeController;
@@ -39,7 +42,10 @@ public class HideController : MonoBehaviour
         // Шум входа — эмитим здесь (единственное место)
         NoiseEmitter.EmitHideEnter(_playerController.transform.position);
 
-        Debug.Log($"[HideController] Player entered hide spot. Exit point: {exitPoint?.name ?? "none"}");
+#if UNITY_EDITOR
+        if (debugLogs)
+            Debug.Log($"[HideController] Player entered hide spot. Exit point: {exitPoint?.name ?? "none"}");
+#endif
     }
 
     /// <summary>
@@ -55,7 +61,10 @@ public class HideController : MonoBehaviour
         if (_playerController != null)
         {
             _playerController.SetHidden(false);
-            Debug.Log("[HideController] PlayerController unlocked");
+#if UNITY_EDITOR
+            if (debugLogs)
+                Debug.Log("[HideController] PlayerController unlocked");
+#endif
         }
 
         // Эффект открывающихся век
@@ -67,7 +76,10 @@ public class HideController : MonoBehaviour
         // Шум выхода — единственное место эмиссии
         NoiseEmitter.EmitHideExit(_playerController.transform.position);
 
-        Debug.Log("[HideController] Player exited hide spot.");
+#if UNITY_EDITOR
+        if (debugLogs)
+            Debug.Log("[HideController] Player exited hide spot.");
+#endif
     }
 
     /// <summary>

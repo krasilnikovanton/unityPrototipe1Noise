@@ -96,7 +96,7 @@ public class NoiseManager : MonoBehaviour
     /// Эмитить шум из позиции с заданным радиусом.
     /// Применяет фильтрацию по частоте и дедупликацию.
     /// </summary>
-    public void Emit(Vector3 position, float radius, NoiseEventType type)
+    public void Emit(Vector3 position, float radius, float surfaceMult, NoiseEventType type)
     {
         // Дедупликация: если событие от той же позиции пришло недавно — пропускаем
         float minIntervalSec = 1f / maxEventsPerSec;
@@ -121,6 +121,7 @@ public class NoiseManager : MonoBehaviour
         {
             sourcePosition = position,
             radius = radius,
+            surfaceMult = surfaceMult,
             type = type,
             timestamp = Time.time,
             originalRadius = radius

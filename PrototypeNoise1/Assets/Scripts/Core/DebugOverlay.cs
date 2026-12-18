@@ -28,6 +28,10 @@ public class DebugOverlay : MonoBehaviour
     [Tooltip("Интервал обновления текста (сек)")]
     public float updateInterval = 0.2f;
 
+    [Header("Debug")]
+    [Tooltip("Показывать логи при обнаружении шума")]
+    public bool debugLogs = true;
+
     private float _lastUpdateTime;
     private System.Collections.Generic.List<string> _logEntries = new System.Collections.Generic.List<string>();
 
@@ -74,8 +78,13 @@ public class DebugOverlay : MonoBehaviour
     /// </summary>
     private void OnNoiseEvent(NoiseEvent evt)
     {
-        string logMsg = $"[DebugOverlay] Noise event: {evt.type} at {evt.sourcePosition} radius={evt.radius:F1}m";
-        Debug.Log(logMsg);
+#if UNITY_EDITOR
+        if (debugLogs)
+        {
+            string logMsg = $"[DebugOverlay] Noise event: {evt.type} at {evt.sourcePosition} radius={evt.radius:F1}m";
+            Debug.Log(logMsg);
+        }
+#endif
     }
 
     private void UpdateResidentInfo()

@@ -55,6 +55,9 @@ public class PlayerController : MonoBehaviour
     // Reference на FootstepAudio для воспроизведения звука
     private FootstepAudio _footstepAudio;
 
+    // Reference на NoiseHUD для обновления шкалы
+    private NoiseHUD _noiseHud;
+
     private void Awake()
     {
         // Ищем камеру: сначала как дочерний объект, потом как Main Camera
@@ -71,6 +74,7 @@ public class PlayerController : MonoBehaviour
 
         _hideController = GetComponent<HideController>();
         _footstepAudio = GetComponent<FootstepAudio>();
+        _noiseHud = GetComponent<NoiseHUD>();
 
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;
@@ -137,6 +141,10 @@ public class PlayerController : MonoBehaviour
         // Time-based step timer
         float stepInterval = isSneaking ? crouchStepInterval : (isRunning ? runStepInterval : walkStepInterval);
         _stepTimer += Time.deltaTime;
+
+        // Обновляем шкалу шума в HUD
+        int mode = isSneaking ? 0 : (isRunning ? 2 : 1);
+        _noiseHud?.SetMovementMode(mode);
 
         if (_stepTimer >= stepInterval)
         {

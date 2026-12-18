@@ -10,7 +10,7 @@ public static class NoiseEmitter
     /// <summary>
     /// Эмитить шум через NoiseManager.
     /// </summary>
-    public static void Emit(Vector3 position, float radius, NoiseEventType type)
+    public static void Emit(Vector3 position, float radius, float surfaceMult, NoiseEventType type)
     {
         var nm = NoiseManager.Instance;
         if (nm == null)
@@ -19,7 +19,7 @@ public static class NoiseEmitter
             return;
         }
         
-        nm.Emit(position, radius, type);
+        nm.Emit(position, radius, surfaceMult, type);
     }
 
     // convenience-методы для конкретных событий
@@ -30,12 +30,12 @@ public static class NoiseEmitter
         if (nm == null || nm.profile == null)
         {
             Debug.LogWarning("[NoiseEmitter] NoiseManager or profile is null! Using default walk radius=4m");
-            Emit(position, 4f, NoiseEventType.WalkStep);
+            Emit(position, 4f, surfaceMultiplier, NoiseEventType.WalkStep);
             return;
         }
         
         float radius = nm.profile.walkStepRadius * surfaceMultiplier;
-        Emit(position, radius, NoiseEventType.WalkStep);
+        Emit(position, radius, surfaceMultiplier, NoiseEventType.WalkStep);
     }
 
     public static void EmitRunStep(Vector3 position, float surfaceMultiplier = 1f)
@@ -44,12 +44,12 @@ public static class NoiseEmitter
         if (nm == null || nm.profile == null)
         {
             Debug.LogWarning("[NoiseEmitter] NoiseManager or profile is null! Using default run radius=8m");
-            Emit(position, 8f, NoiseEventType.RunStep);
+            Emit(position, 8f, surfaceMultiplier, NoiseEventType.RunStep);
             return;
         }
         
         float radius = nm.profile.runStepRadius * surfaceMultiplier;
-        Emit(position, radius, NoiseEventType.RunStep);
+        Emit(position, radius, surfaceMultiplier, NoiseEventType.RunStep);
     }
 
     public static void EmitSneakStep(Vector3 position)
@@ -57,12 +57,12 @@ public static class NoiseEmitter
         var nm = NoiseManager.Instance;
         if (nm == null || nm.profile == null)
         {
-            Emit(position, 1.5f, NoiseEventType.SneakStep);
+            Emit(position, 1.5f, 1f, NoiseEventType.SneakStep);
             return;
         }
         
         float radius = nm.profile.sneakStepRadius;
-        Emit(position, radius, NoiseEventType.SneakStep);
+        Emit(position, radius, 1f, NoiseEventType.SneakStep);
     }
 
     public static void EmitHideEnter(Vector3 position)
@@ -70,12 +70,12 @@ public static class NoiseEmitter
         var nm = NoiseManager.Instance;
         if (nm == null || nm.profile == null)
         {
-            Emit(position, 3f, NoiseEventType.HideEnter);
+            Emit(position, 3f, 1f, NoiseEventType.HideEnter);
             return;
         }
         
         float radius = nm.profile.hideEnterRadius;
-        Emit(position, radius, NoiseEventType.HideEnter);
+        Emit(position, radius, 1f, NoiseEventType.HideEnter);
     }
 
     public static void EmitHideExit(Vector3 position)
@@ -83,12 +83,12 @@ public static class NoiseEmitter
         var nm = NoiseManager.Instance;
         if (nm == null || nm.profile == null)
         {
-            Emit(position, 3f, NoiseEventType.HideExit);
+            Emit(position, 3f, 1f, NoiseEventType.HideExit);
             return;
         }
         
         float radius = nm.profile.hideExitRadius;
-        Emit(position, radius, NoiseEventType.HideExit);
+        Emit(position, radius, 1f, NoiseEventType.HideExit);
     }
 
     public static void EmitDropItem(Vector3 position)
@@ -96,12 +96,12 @@ public static class NoiseEmitter
         var nm = NoiseManager.Instance;
         if (nm == null || nm.profile == null)
         {
-            Emit(position, 8f, NoiseEventType.DropItem);
+            Emit(position, 8f, 1f, NoiseEventType.DropItem);
             return;
         }
         
         float radius = nm.profile.dropItemRadius;
-        Emit(position, radius, NoiseEventType.DropItem);
+        Emit(position, radius, 1f, NoiseEventType.DropItem);
     }
 
     public static void EmitLoudExhale(Vector3 position)
@@ -109,12 +109,12 @@ public static class NoiseEmitter
         var nm = NoiseManager.Instance;
         if (nm == null || nm.profile == null)
         {
-            Emit(position, 5f, NoiseEventType.LoudExhale);
+            Emit(position, 5f, 1f, NoiseEventType.LoudExhale);
             return;
         }
         
         float radius = nm.profile.loudExhaleRadius;
-        Emit(position, radius, NoiseEventType.LoudExhale);
+        Emit(position, radius, 1f, NoiseEventType.LoudExhale);
     }
 
     public static void EmitAnomalyNoise(Vector3 position)
@@ -122,11 +122,11 @@ public static class NoiseEmitter
         var nm = NoiseManager.Instance;
         if (nm == null || nm.profile == null)
         {
-            Emit(position, 8f, NoiseEventType.AnomalyNoise);
+            Emit(position, 8f, 1f, NoiseEventType.AnomalyNoise);
             return;
         }
         
         float radius = nm.profile.anomalyNoiseRadius;
-        Emit(position, radius, NoiseEventType.AnomalyNoise);
+        Emit(position, radius, 1f, NoiseEventType.AnomalyNoise);
     }
 }

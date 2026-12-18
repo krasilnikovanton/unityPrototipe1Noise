@@ -30,13 +30,17 @@ public class NoiseReceiver : MonoBehaviour
         if (NoiseManager.Instance != null)
         {
             NoiseManager.Instance.OnNoise += HandleNoise;
+#if UNITY_EDITOR
             if (debugLogs)
                 Debug.Log("[NoiseReceiver] Subscribed to NoiseManager.OnNoise");
+#endif
         }
+#if UNITY_EDITOR
         else if (debugLogs)
         {
             Debug.LogWarning("[NoiseReceiver] NoiseManager.Instance is null! Will not receive noise events.");
         }
+#endif
     }
 
     private void OnDisable()
@@ -59,24 +63,30 @@ public class NoiseReceiver : MonoBehaviour
     {
         if (evt.radius <= 0f)
         {
+#if UNITY_EDITOR
             if (debugLogs)
                 Debug.Log($"[NoiseReceiver] Ignoring {evt.type}: radius=0");
+#endif
             return;
         }
 
         float distance = Vector3.Distance(transform.position, evt.sourcePosition);
         float effective = evt.radius * hearingMul;
 
+#if UNITY_EDITOR
         if (debugLogs)
             Debug.Log($"[NoiseReceiver] {evt.type} at dist={distance:F1}m, effective={effective:F1}m, heard={distance <= effective}");
+#endif
 
         if (useWallPenalty && HasWallBetween(evt.sourcePosition))
             effective -= wallPenaltyMeters;
 
         if (distance <= effective)
         {
+#if UNITY_EDITOR
             if (debugLogs)
                 Debug.Log($"[NoiseReceiver] HEARD {evt.type}!");
+#endif
             OnHeard?.Invoke(evt);
         }
     }

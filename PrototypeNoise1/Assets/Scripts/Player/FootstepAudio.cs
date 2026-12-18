@@ -6,6 +6,9 @@ using UnityEngine;
 /// </summary>
 public class FootstepAudio : MonoBehaviour
 {
+    [Header("Debug")]
+    [Tooltip("Показывать логи при воспроизведении звука")]
+    public bool debugLogs = true;
     [Header("Audio Settings")]
     [Tooltip("Аудио источник для шагов")]
     public AudioSource audioSource;
@@ -42,7 +45,10 @@ public class FootstepAudio : MonoBehaviour
         
         PlayTone(frequency, duration, pitch);
         
-        Debug.Log($"[FootstepAudio] Playing step: running={isRunning}, sneaking={isSneaking}, freq={frequency}");
+#if UNITY_EDITOR
+        if (debugLogs)
+            Debug.Log($"[FootstepAudio] Playing step: running={isRunning}, sneaking={isSneaking}, freq={frequency}");
+#endif
     }
 
     private void PlayTone(float frequency, float duration, float pitch)

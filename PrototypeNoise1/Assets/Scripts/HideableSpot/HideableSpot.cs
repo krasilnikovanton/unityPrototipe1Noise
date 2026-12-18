@@ -64,14 +64,18 @@ public class HideableSpot : MonoBehaviour, IInteractable
         var pc = CachedPlayerController;
         if (pc == null)
         {
+#if UNITY_EDITOR
             Debug.LogError("[HideableSpot] PlayerController not found! Check that 'Player' GameObject exists and has PlayerController component.");
+#endif
             return;
         }
 
         float distanceToCloset = Vector3.Distance(transform.position, pc.transform.position);
         if (distanceToCloset > interactRadius)
         {
+#if UNITY_EDITOR
             Debug.LogWarning($"[HideableSpot] Too far from closet! dist={distanceToCloset:F1}m > {interactRadius}m");
+#endif
             return;
         }
 
@@ -107,7 +111,9 @@ public class HideableSpot : MonoBehaviour, IInteractable
             hc.EnterHide(this, exitPoint);
         }
 
+#if UNITY_EDITOR
         Debug.Log("[HideableSpot] Player entered hide spot.");
+#endif
     }
 
     private void Exit()
@@ -130,7 +136,9 @@ public class HideableSpot : MonoBehaviour, IInteractable
             hc.ExitHide();
         }
 
+#if UNITY_EDITOR
         Debug.Log("[HideableSpot] Player exited hide spot.");
+#endif
     }
 
 #if UNITY_EDITOR
